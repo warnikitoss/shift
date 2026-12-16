@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: shiftflow
+      POSTGRES_USER: shiftflow
+      POSTGRES_PASSWORD: shiftflow_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - shiftflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shiftflow -d shiftflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://shiftflow:shiftflow_password@db:5432/shiftflow
+      SECRET_KEY: change_this_before_real_deployment
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  shiftflow_pgdata:
