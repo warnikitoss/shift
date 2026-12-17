@@ -1,0 +1,14 @@
+{
+  "name": "shiftflow-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5173 --strictPort",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  }
+}

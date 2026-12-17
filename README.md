@@ -85,8 +85,17 @@ The optimizer treats shift staffing, position requirements, availability, overla
 
 ## Frontend integration
 Default CORS origins include `http://localhost:3000` and `http://localhost:5173`.
-The frontend should call the API at `http://localhost:8000` during local development and send the JWT in the Authorization header.
-FastAPI Swagger is the source of truth for request and response schemas.
+The FE1 interface lives in `frontend/` and uses JavaScript modules with Vite. With the API running, use Node.js 20.19 or later on the 20.x line, or Node.js 22.12 or later:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`. The app uses `http://localhost:8000` by default. To use a different backend, set `VITE_API_BASE_URL` in `frontend/.env.local` and include the frontend origin in the backend's `CORS_ORIGINS`. Run `npm test` for frontend tests and `npm run build` to build `frontend/dist`.
+
+Use the bootstrapped manager account to manage employee records and availability. Public registration creates an employee account. The manager links that account to its employee record using the account ID shown in the employee's dashboard. The employee can then manage their own availability and view the assignments returned by the shifts API.
 
 ## MVP limitations / follow-up work
 - No organization/tenant separation: this is a single-organization student MVP.
