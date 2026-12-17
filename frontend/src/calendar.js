@@ -1,7 +1,10 @@
 export const weekdays = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+export const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 const dateLabel = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const shiftDateLabel = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const shortDateLabel = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const longMonthLabel = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 export function today() {
   const now = new Date();
@@ -23,8 +26,37 @@ export function monday(value = today()) {
   return addDays(value, -((utcDate(value).getUTCDay() + 6) % 7));
 }
 
+/** То же, что monday(), но с явным именем для FE2-модулей. */
+export function startOfWeekFromISO(value) {
+  return monday(value);
+}
+
+/** Локальная ISO-дата (YYYY-MM-DD) без UTC-сдвига — для Date-объектов. */
+export function localISO(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
 export function formatDate(value, short = false) {
   return (short ? shiftDateLabel : dateLabel).format(utcDate(value));
+}
+
+/** «14 декабря» / «14 дек.» */
+export function prettyDate(value, { month = 'long' } = {}) {
+  const fmt = month === 'short' ? shortDateLabel : longMonthLabel;
+  return fmt.format(utcDate(value));
+}
+
+/** «14–20 декабря 2026 г.» / «30 дек. – 5 янв. 2027 г.» */
+export function formatWeekRange(mondayISO) {
+  const sundayISO = addDays(mondayISO, 6);
+  const m = utcDate(mondayISO);
+  const s = utcDate(sundayISO);
+  const sameMonth = m.getUTCMonth() === s.getUTCMonth() && m.getUTCFullYear() === s.getUTCFullYear();
+  if (sameMonth) {
+    return `${m.getUTCDate()}–${s.getUTCDate()} ${s.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
+  }
+  return `${m.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${s.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
 }
 
 export function timeSeconds(value) {
@@ -39,6 +71,11 @@ export function timeSeconds(value) {
 
 export function formatTime(value) {
   return /^\d{2}:\d{2}:00(?:\.0+)?$/.test(value) ? value.slice(0, 5) : value;
+}
+
+/** Часы между start_time и end_time смены (float). */
+export function hoursBetween(shift) {
+  return shiftDuration(shift) / 3600;
 }
 
 export function formatDuration(seconds) {

@@ -3,6 +3,9 @@ import { accountPage } from './account.js';
 import { authPage, brand } from './auth.js';
 import { availabilityPage } from './availability.js';
 import { employeesPage } from './employees.js';
+import { overviewPage } from './overview.js';
+import { schedulePage } from './schedule.js';
+import { statsPage } from './stats.js';
 import { createSession } from './session.js';
 import { button, el, empty, failure, link, loading } from './ui.js';
 
@@ -16,6 +19,9 @@ const session = createSession(() => {
 
 const publicRoutes = new Set(['/login', '/register']);
 const routes = new Map([
+  ['/', { role: 'manager', view: ({ api, user, signal, navigate }) => overviewPage(api, user, signal, navigate) }],
+  ['/schedule', { role: 'manager', view: ({ api, user, signal, navigate }) => schedulePage(api, user, signal, navigate) }],
+  ['/stats', { role: 'manager', view: ({ api, user, signal }) => statsPage(api, user, signal) }],
   ['/employees', { role: 'manager', view: ({ api, signal }) => employeesPage(api, signal) }],
   ['/account', { role: 'employee', view: ({ api, user, signal }) => accountPage(api, user, signal) }],
   ['/availability', { role: 'employee', view: ({ api, user, signal }) => availabilityPage(api, user, null, signal) }],
@@ -28,11 +34,22 @@ let message;
 let prefillEmail;
 
 function routePath() {
-  return window.location.hash.slice(1) || '/';
+  const hash = window.location.hash.slice(1) || '/';
+  // Отделяем query (?week=...&focus=...): сам маршрут — до '?'
+  return hash.split('?')[0] || '/';
 }
 
 function replaceRoute(path) {
   if (routePath() !== path) window.history.replaceState(null, '', `#${path}`);
+}
+
+function navigate(path) {
+  if (window.location.hash === `#${path}`) {
+    // Если URL совпадает — всё равно перерисовываем (например, обновить страницу)
+    render();
+  } else {
+    window.location.hash = path;
+  }
 }
 
 function getRoute(path) {
@@ -48,11 +65,21 @@ function getRoute(path) {
 
 function dashboard(view, path, user, home) {
   const manager = user.role === 'manager';
-  const items = manager ? [['Сотрудники', '/employees']] : [['Мои смены', '/account'], ['Доступность', '/availability']];
+  const items = manager
+    ? [
+        ['Обзор', '/'],
+        ['Расписание', '/schedule'],
+        ['Сотрудники', '/employees'],
+        ['Статистика', '/stats'],
+      ]
+    : [['Мои смены', '/account'], ['Доступность', '/availability']];
+
   const mark = link(brand(), home, 'brand-link');
   mark.setAttribute('aria-label', 'ShiftFlow, главная');
   const navigation = items.map(([name, route]) => {
-    const selected = path === route || path.startsWith(`${route}/`);
+    const selected = route === '/'
+      ? path === '/'
+      : path === route || path.startsWith(`${route}/`);
     const item = link(name, route, selected ? 'nav-item selected' : 'nav-item');
     if (selected) item.setAttribute('aria-current', path === route ? 'page' : 'location');
     return item;
@@ -106,12 +133,17 @@ function render() {
     return;
   }
 
-  const home = user.role === 'manager' ? '/employees' : '/account';
-  if (path === '/' || publicRoutes.has(path) || (route && route.role !== user.role)) {
+  const home = user.role === 'manager' ? '/' : '/account';
+  if (path === '/' && user.role !== 'manager') {
     path = home;
     replaceRoute(path);
   }
-  const view = getRoute(path)?.view({ api: session.api, user, signal: page.signal }) ??
+  if (publicRoutes.has(path) || (route && route.role !== user.role)) {
+    path = home;
+    replaceRoute(path);
+  }
+
+  const view = getRoute(path)?.view({ api: session.api, user, signal: page.signal, navigate }) ??
     empty('Страница не найдена', 'Проверьте адрес или откройте главную страницу.',
       link('На главную', home, 'button primary'));
   root.replaceChildren(dashboard(view, path, user, home));
